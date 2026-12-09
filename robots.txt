@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+
+Sitemap: https://blueskyasteroid-cmd.github.io/magagoto-uketsukejo/sitemap.xml

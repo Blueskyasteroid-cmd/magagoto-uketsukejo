@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>管理者入口 ― 禍言受付所</title>
+<meta name="robots" content="noindex,nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070507;--panel:#100a0d;--blood:#8a0f1d;--bone:#d8d2c4;--dim:#8f887a;--line:#3a2329}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--bone);font-family:"Shippori Mincho",serif}
+.wrap{max-width:760px;margin:0 auto;padding:36px 18px 70px}
+h1{letter-spacing:.25em;font-size:28px;text-align:center}
+h2{letter-spacing:.18em;border-bottom:1px solid var(--line);padding-bottom:8px;margin-top:36px}
+.card{background:var(--panel);border:1px solid var(--line);padding:22px;margin:20px 0}
+label{display:block;font-size:14px;margin:14px 0 6px}
+input{width:100%;background:#0a0709;border:1px solid var(--line);color:var(--bone);padding:12px;font-family:inherit;font-size:16px}
+button{background:linear-gradient(180deg,#a51222,#630813);color:#f6efe0;border:1px solid #d33;padding:11px 18px;font-family:inherit;letter-spacing:.15em;cursor:pointer;margin-top:14px}
+button.sub{background:#241a1e;border-color:var(--line);color:var(--bone);padding:7px 12px;font-size:13px;margin:0}
+.item{border:1px solid var(--line);padding:14px 16px;margin:12px 0;background:#0c080a}
+.item.unread{border-color:var(--blood);box-shadow:inset 3px 0 0 var(--blood)}
+.meta{color:var(--dim);font-size:12px;display:flex;gap:12px;flex-wrap:wrap}
+.body{white-space:pre-wrap;line-height:1.9;margin-top:7px;word-break:break-word}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.err{color:#ff9aa5}.note{color:var(--dim);font-size:13px;line-height:1.9}
+a{color:#b98a92}
+.hidden{display:none}
+.badge{background:var(--blood);color:#fff;font-size:11px;padding:2px 7px;border-radius:8px}
+</style>
+</head>
+<body>
+<main class="wrap">
+<h1>管理者入口</h1>
+<p class="note" style="text-align:center">禍言受付所 ― 受信箱と残響の管理<br><a href="index.html">← 受付所へ戻る</a></p>
+
+<section class="card" id="loginCard">
+  <h2 style="margin-top:0">認証</h2>
+  <div id="sbLogin">
+    <label for="email">メールアドレス</label>
+    <input type="email" id="email" autocomplete="username">
+    <label for="pass">パスワード</label>
+    <input type="password" id="pass" autocomplete="current-password">
+    <button id="loginBtn" style="width:100%">扉を開く</button>
+    <p class="err" id="loginErr"></p>
+    <p class="note">Supabaseで作成した管理者アカウントでログインします。一般の新規登録はSupabase側で無効にしてください。</p>
+  </div>
+  <div id="localLogin" class="hidden">
+    <p class="note">現在は接続設定前の試用状態です。此処では、この端末に保存された試用の投稿だけを確認できます。本番の受信箱ではありません。</p>
+    <button id="localBtn" style="width:100%">試用の受信箱を開く</button>
+  </div>
+</section>
+
+<section id="panel" class="hidden">
+  <div class="row" style="justify-content:space-between;align-items:center">
+    <span class="note" id="who"></span>
+    <button class="sub" id="logoutBtn">退出する</button>
+  </div>
+  <h2>禍言 受信箱 <span id="unreadBadge"></span></h2>
+  <div id="msgList"><p class="note">読み込んでいます……</p></div>
+  <h2>承認待ちの残響</h2>
+  <div id="pendingList"><p class="note">読み込んでいます……</p></div>
+  <h2>公開中の残響</h2>
+  <div id="approvedList"><p class="note">読み込んでいます……</p></div>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+(function(){
+  var cfg=window.MAGAGOTO_CONFIG||{};
+  var hasSb=!!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && window.supabase);
+  var sb=hasSb?window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY):null;
+  var LS_MSG='magagoto_messages', LS_CMT='magagoto_comments';
+  function load(k){try{return JSON.parse(localStorage.getItem(k)||'[]');}catch(e){return[];}}
+  function save(k,v){localStorage.setItem(k,JSON.stringify(v));}
+  function esc(s){var d=document.createElement('div');d.textContent=s||'';return d.innerHTML;}
+  function fmt(t){var d=new Date(t);function p(n){return(n<10?'0':'')+n;}return d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());}
+  if(!hasSb){document.getElementById('sbLogin').classList.add('hidden');document.getElementById('localLogin').classList.remove('hidden');}
+
+  function showPanel(who){document.getElementById('loginCard').classList.add('hidden');document.getElementById('panel').classList.remove('hidden');document.getElementById('who').textContent=who;renderAll();}
+
+  document.getElementById('loginBtn').addEventListener('click',async function(){
+    var err=document.getElementById('loginErr');err.textContent='';
+    var email=document.getElementById('email').value.trim(),pass=document.getElementById('pass').value;
+    if(!email||!pass){err.textContent='メールアドレスとパスワードを入力してください。';return;}
+    var r=await sb.auth.signInWithPassword({email:email,password:pass});
+    if(r.error){err.textContent='認証できませんでした。入力をご確認ください。';return;}
+    showPanel(email);
+  });
+  document.getElementById('localBtn').addEventListener('click',function(){showPanel('試用モード（この端末のみ）');});
+  document.getElementById('logoutBtn').addEventListener('click',async function(){ if(sb) await sb.auth.signOut(); location.reload(); });
+
+  async function getMessages(){ if(hasSb){var r=await sb.from('messages').select('*').order('created_at',{ascending:false}).limit(200); if(r.error)throw r.error; return r.data||[];} return load(LS_MSG); }
+  async function getComments(){ if(hasSb){var r=await sb.from('comments').select('*').order('created_at',{ascending:false}).limit(200); if(r.error)throw r.error; return r.data||[];} return load(LS_CMT); }
+
+  window.__toggleRead=async function(id,now){
+    if(hasSb){await sb.from('messages').update({is_read:!now}).eq('id',id);}else{var a=load(LS_MSG);a.forEach(function(m){if(String(m.id)===String(id))m.is_read=!now;});save(LS_MSG,a);}
+    renderAll();
+  };
+  window.__delMsg=async function(id){ if(!confirm('この禍言を削除しますか？'))return;
+    if(hasSb){await sb.from('messages').delete().eq('id',id);}else{save(LS_MSG,load(LS_MSG).filter(function(m){return String(m.id)!==String(id);}));} renderAll(); };
+  window.__approve=async function(id){
+    if(hasSb){await sb.from('comments').update({is_approved:true}).eq('id',id);}else{var a=load(LS_CMT);a.forEach(function(c){if(String(c.id)===String(id))c.is_approved=true;});save(LS_CMT,a);} renderAll(); };
+  window.__delCmt=async function(id){ if(!confirm('この残響を削除しますか？'))return;
+    if(hasSb){await sb.from('comments').delete().eq('id',id);}else{save(LS_CMT,load(LS_CMT).filter(function(c){return String(c.id)!==String(id);}));} renderAll(); };
+
+  async function renderAll(){
+    try{
+      var msgs=await getMessages();
+      var unread=msgs.filter(function(m){return !m.is_read;}).length;
+      document.getElementById('unreadBadge').innerHTML=unread?' <span class="badge">未読 '+unread+'</span>':'';
+      document.getElementById('msgList').innerHTML=msgs.length?msgs.map(function(m){
+        return '<article class="item'+(m.is_read?'':' unread')+'"><div class="meta"><span>'+esc(m.name||'匿名')+'</span><span>'+fmt(m.created_at)+'</span><span>'+(m.is_read?'既読':'未読')+'</span></div><div class="body">'+esc(m.message)+'</div><div class="row"><button class="sub" onclick="__toggleRead(\''+m.id+'\','+m.is_read+')">'+(m.is_read?'未読に戻す':'既読にする')+'</button><button class="sub" onclick="__delMsg(\''+m.id+'\')">削除</button></div></article>';
+      }).join(''):'<p class="note">まだ禍言は届いていません。</p>';
+      var cmts=await getComments();
+      var pend=cmts.filter(function(c){return !c.is_approved;}), appr=cmts.filter(function(c){return c.is_approved;});
+      document.getElementById('pendingList').innerHTML=pend.length?pend.map(function(c){
+        return '<article class="item"><div class="meta"><span>'+esc(c.name||'名無しの参拝者')+'</span><span>'+fmt(c.created_at)+'</span></div><div class="body">'+esc(c.comment)+'</div><div class="row"><button class="sub" onclick="__approve(\''+c.id+'\')">承認して公開</button><button class="sub" onclick="__delCmt(\''+c.id+'\')">削除</button></div></article>';
+      }).join(''):'<p class="note">承認待ちはありません。</p>';
+      document.getElementById('approvedList').innerHTML=appr.length?appr.map(function(c){
+        return '<article class="item"><div class="meta"><span>'+esc(c.name||'名無しの参拝者')+'</span><span>'+fmt(c.created_at)+'</span></div><div class="body">'+esc(c.comment)+'</div><div class="row"><button class="sub" onclick="__delCmt(\''+c.id+'\')">削除</button></div></article>';
+      }).join(''):'<p class="note">公開中の残響はありません。</p>';
+    }catch(e){ document.getElementById('msgList').innerHTML='<p class="err">読み込めませんでした。管理者用の読み取り許可（SQL）が未設定の可能性があります。READMEの手順をご確認ください。</p>'; }
+  }
+
+  if(hasSb){ sb.auth.getSession().then(function(r){ if(r.data && r.data.session) showPanel(r.data.session.user.email||'管理者'); }); }
+})();
+</script>
+</body>
+</html>

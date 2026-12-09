@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>禍言受付所 ― どんな呪いでも承ります。</title>
+<meta name="description" content="誰にも言えぬ怨念、憎悪、悲哀を此処へ。匿名で言葉を預けることのできる、夜の受付所。参拝者の感想や足跡も受け付けております。">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:title" content="禍言受付所 ― どんな呪いでも承ります。">
+<meta property="og:description" content="誰にも言えぬ怨念、憎悪、悲哀を此処へ。匿名で言葉を預けることのできる、夜の受付所。">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070507;--panel:#100a0d;--blood:#8a0f1d;--blood2:#c11225;--bone:#d8d2c4;--dim:#8f887a;--line:#3a2329}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:radial-gradient(ellipse at 50% -10%,#2a0d13 0%,var(--bg) 55%);color:var(--bone);font-family:"Shippori Mincho","Hiragino Mincho ProN",serif;min-height:100vh;overflow-x:hidden}
+.noise{position:fixed;inset:0;pointer-events:none;opacity:.05;z-index:3;background-image:repeating-linear-gradient(0deg,#fff 0 1px,transparent 1px 3px);mix-blend-mode:overlay}
+.vignette{position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.75) 100%)}
+.candle{position:fixed;bottom:18px;width:6px;height:6px;border-radius:50%;background:#ffb45e;box-shadow:0 0 22px 10px rgba(255,140,40,.35);z-index:1;animation:flick 3.2s infinite}
+.candle.left{left:22px}.candle.right{right:22px;animation-delay:1.4s}
+@keyframes flick{0%,100%{opacity:.85;transform:scale(1)}30%{opacity:.45;transform:scale(.82)}55%{opacity:1;transform:scale(1.12)}75%{opacity:.6}}
+.wrap{max-width:680px;margin:0 auto;padding:40px 20px 70px;position:relative;z-index:4}
+.kicker{text-align:center;letter-spacing:.55em;color:var(--dim);font-size:13px;text-indent:.55em}
+h1.title{text-align:center;font-size:clamp(44px,11vw,76px);letter-spacing:.28em;text-indent:.28em;margin:14px 0 4px;font-weight:800;color:#ece6d8;text-shadow:0 0 24px rgba(193,18,37,.45);animation:fadein 2.4s ease both}
+.reading{text-align:center;color:var(--blood2);letter-spacing:.35em;text-indent:.35em;font-size:13px}
+.catch{text-align:center;font-size:clamp(20px,5.4vw,28px);margin:30px 0 6px;letter-spacing:.12em}
+.sub{text-align:center;color:var(--dim);margin:0 0 26px;letter-spacing:.08em}
+@keyframes fadein{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:blur(0)}}
+.ofuda{display:flex;gap:10px;justify-content:center;margin:22px 0}
+.ofuda span{writing-mode:vertical-rl;background:linear-gradient(#e9e2cf,#cfc5a8);color:#5d0a13;padding:14px 7px;font-weight:800;letter-spacing:.3em;font-size:14px;border:1px solid #8d8266;box-shadow:0 6px 18px rgba(0,0,0,.6)}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(0,0,0,.25)),var(--panel);border:1px solid var(--line);padding:26px 22px;margin:26px 0;box-shadow:0 20px 50px rgba(0,0,0,.55)}
+.card h2{margin:0 0 6px;font-size:24px;letter-spacing:.22em;color:#f0eadb}
+.card p.note{color:var(--dim);font-size:14px;line-height:1.9;margin:6px 0 18px}
+label{display:block;font-size:14px;letter-spacing:.14em;margin:16px 0 7px;color:#cfc8b8}
+input[type=text],textarea{width:100%;background:#0a0709;border:1px solid var(--line);color:var(--bone);padding:13px 14px;font-family:inherit;font-size:16px;line-height:1.7}
+textarea{min-height:130px;resize:vertical}
+input:focus,textarea:focus{outline:1px solid var(--blood);border-color:var(--blood)}
+.count{text-align:right;color:var(--dim);font-size:12px;margin-top:4px}
+button.submit{width:100%;margin-top:18px;background:linear-gradient(180deg,#a51222,#630813);color:#f6efe0;border:1px solid #d33;letter-spacing:.35em;text-indent:.35em;padding:15px;font-family:inherit;font-size:17px;font-weight:800;cursor:pointer}
+button.submit:disabled{opacity:.5;cursor:wait}
+.warn{border:1px solid #57451d;background:#171208;color:#cbbd93;padding:14px 16px;font-size:13px;line-height:1.9}
+.mode{font-size:12px;color:var(--dim);text-align:center;margin-top:10px;line-height:1.8}
+.comment{border-top:1px solid var(--line);padding:14px 2px}
+.comment .meta{color:var(--dim);font-size:12px;display:flex;gap:12px;flex-wrap:wrap}
+.comment .name{color:#e8e1cf;font-weight:600}
+.comment .body{white-space:pre-wrap;line-height:1.9;margin-top:5px;word-break:break-word}
+.empty{color:var(--dim);text-align:center;padding:20px 0;font-size:14px;line-height:2}
+footer{text-align:center;color:var(--dim);font-size:13px;margin-top:38px;line-height:2.2}
+footer a{color:#b98a92}
+#overlay{position:fixed;inset:0;background:#000;z-index:50;display:none;align-items:center;justify-content:center;text-align:center;padding:24px}
+#overlay.show{display:flex}
+#overlay p{font-size:clamp(20px,6vw,30px);letter-spacing:.18em;line-height:2.1;animation:fadein 1.6s ease both}
+.err{color:#ff9aa5;font-size:14px;min-height:1.4em;margin-top:10px;line-height:1.7}
+.ok{color:#a8d8a0;font-size:14px;min-height:1.4em;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="vignette"></div><div class="noise"></div><div class="candle left"></div><div class="candle right"></div>
+
+<div id="overlay"><p>貴方の禍言は、<br>確かに受理されました。</p></div>
+
+<main class="wrap">
+  <p class="kicker">― 怨念 ・ 呪詛 ・ 禍言 ―</p>
+  <h1 class="title">禍言受付所</h1>
+  <p class="reading">まがごと うけつけじょ</p>
+  <p class="catch">どんな呪いでも承ります。</p>
+  <p class="sub">誰にも言えぬその言葉を、此処へ。</p>
+
+  <div class="ofuda"><span>封</span><span>怨</span><span>禍</span><span>言</span></div>
+
+  <div class="warn">
+    此処は、創作と感情の吐露のための場所です。実在の個人への危害の予告、個人情報（住所・電話番号・本名など）、脅迫にあたる内容は書き込まないでください。該当する投稿は受理されません。
+  </div>
+
+  <section class="card" aria-label="禍言投函箱">
+    <h2>禍言投函箱</h2>
+    <p class="note">此処に捧げられた言葉は、管理者のみが閲覧します。公開されることはありません。訪問者はログイン不要です。</p>
+    <form id="msgForm">
+      <label for="msgName">御名前（任意）</label>
+      <input type="text" id="msgName" maxlength="50" placeholder="匿名可" autocomplete="off">
+      <label for="msgBody">禍言</label>
+      <textarea id="msgBody" maxlength="2000" required placeholder="貴方の怨念をお書きください。"></textarea>
+      <div class="count"><span id="msgCount">0</span> / 2000</div>
+      <button class="submit" type="submit" id="msgBtn">禍言を捧げる</button>
+      <p class="note" style="text-align:center">一度捧げた言葉は、取り戻せません。</p>
+      <div class="err" id="msgErr"></div>
+      <div class="mode" id="msgMode"></div>
+    </form>
+  </section>
+
+  <section class="card" aria-label="参拝者の残響">
+    <h2>参拝者の残響</h2>
+    <p class="note">感想・足跡・独り言など、ご自由に。此処の言葉は、どなたでも閲覧できます。管理者の承認後に公開されます。</p>
+    <div id="commentList"><p class="empty">……読み込んでいます……</p></div>
+    <form id="cmtForm">
+      <label for="cmtName">御名前（任意）</label>
+      <input type="text" id="cmtName" maxlength="50" placeholder="名無しの参拝者" autocomplete="off">
+      <label for="cmtBody">言葉を残す……</label>
+      <textarea id="cmtBody" maxlength="1000" required style="min-height:90px" placeholder="感想などをお書きください。"></textarea>
+      <div class="count"><span id="cmtCount">0</span> / 1000</div>
+      <button class="submit" type="submit" id="cmtBtn">書き残す</button>
+      <div class="err" id="cmtErr"></div><div class="ok" id="cmtOk"></div>
+    </form>
+  </section>
+
+  <footer>
+    禍言受付所 ― 夜の受付所<br>
+    <a href="admin.html">管理者専用入口</a>
+  </footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+(function(){
+  var cfg = window.MAGAGOTO_CONFIG || {};
+  var hasSb = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && window.supabase);
+  var sb = hasSb ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY) : null;
+  var LS_MSG='magagoto_messages', LS_CMT='magagoto_comments';
+  function load(k){ try{ return JSON.parse(localStorage.getItem(k)||'[]'); }catch(e){ return []; } }
+  function save(k,v){ localStorage.setItem(k, JSON.stringify(v)); }
+  function esc(s){ var d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
+  function fmt(t){ var d=new Date(t); function p(n){return (n<10?'0':'')+n;} return d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes()); }
+
+  document.getElementById('msgMode').textContent = hasSb ? '' : '※ 現在は接続設定前の試用状態です。捧げられた言葉はこの端末の中にだけ保存されます。';
+  var mb=document.getElementById('msgBody'), mc=document.getElementById('msgCount');
+  mb.addEventListener('input',function(){ mc.textContent=mb.value.length; });
+  var cb=document.getElementById('cmtBody'), cc=document.getElementById('cmtCount');
+  cb.addEventListener('input',function(){ cc.textContent=cb.value.length; });
+
+  document.getElementById('msgForm').addEventListener('submit', async function(e){
+    e.preventDefault();
+    var err=document.getElementById('msgErr'); err.textContent='';
+    var name=document.getElementById('msgName').value.trim(), body=mb.value.trim();
+    if(!body){ err.textContent='禍言をお書きください。'; return; }
+    var btn=document.getElementById('msgBtn'); btn.disabled=true; btn.textContent='……捧げています……';
+    try{
+      if(hasSb){
+        var r=await sb.from('messages').insert({name:name||null, message:body});
+        if(r.error) throw r.error;
+      }else{
+        var arr=load(LS_MSG); arr.unshift({id:Date.now(), name:name||null, message:body, created_at:new Date().toISOString(), is_read:false}); save(LS_MSG,arr);
+      }
+      document.getElementById('overlay').classList.add('show');
+      document.getElementById('msgForm').reset(); mc.textContent='0';
+      setTimeout(function(){ document.getElementById('overlay').classList.remove('show'); }, 3400);
+    }catch(ex){ err.textContent='受理できませんでした。時間をおいて、もう一度お試しください。'; }
+    btn.disabled=false; btn.textContent='禍言を捧げる';
+  });
+
+  async function renderComments(){
+    var box=document.getElementById('commentList');
+    var rows=[];
+    try{
+      if(hasSb){
+        var r=await sb.from('comments').select('*').eq('is_approved',true).order('created_at',{ascending:false}).limit(100);
+        if(r.error) throw r.error; rows=r.data||[];
+      }else{ rows=load(LS_CMT).filter(function(c){return c.is_approved;}); }
+    }catch(ex){ box.innerHTML='<p class="empty">残響を読み込めませんでした。</p>'; return; }
+    if(!rows.length){ box.innerHTML='<p class="empty">まだ、誰の声も残っていません。<br>最初の残響をお待ちしています。</p>'; return; }
+    box.innerHTML=rows.map(function(c){
+      return '<article class="comment"><div class="meta"><span class="name">'+esc(c.name||'名無しの参拝者')+'</span><span>'+fmt(c.created_at)+'</span></div><div class="body">'+esc(c.comment)+'</div></article>';
+    }).join('');
+  }
+  renderComments();
+
+  document.getElementById('cmtForm').addEventListener('submit', async function(e){
+    e.preventDefault();
+    var err=document.getElementById('cmtErr'), ok=document.getElementById('cmtOk'); err.textContent=''; ok.textContent='';
+    var name=document.getElementById('cmtName').value.trim(), body=cb.value.trim();
+    if(!body){ err.textContent='言葉をお書きください。'; return; }
+    var btn=document.getElementById('cmtBtn'); btn.disabled=true;
+    try{
+      if(hasSb){
+        var r=await sb.from('comments').insert({name:name||null, comment:body});
+        if(r.error) throw r.error;
+        ok.textContent='書き残しました。管理者の承認後に、此処へ公開されます。';
+      }else{
+        var arr=load(LS_CMT); arr.unshift({id:Date.now(), name:name||null, comment:body, created_at:new Date().toISOString(), is_approved:true}); save(LS_CMT,arr);
+        ok.textContent='書き残しました。（試用状態のため、この端末にだけ表示されます）';
+        renderComments();
+      }
+      document.getElementById('cmtForm').reset(); cc.textContent='0';
+    }catch(ex){ err.textContent='書き残せませんでした。時間をおいて、もう一度お試しください。'; }
+    btn.disabled=false;
+  });
+})();
+</script>
+</body>
+</html>
