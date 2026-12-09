@@ -15,7 +15,10 @@ h1{letter-spacing:.25em;font-size:28px;text-align:center}
 h2{letter-spacing:.18em;border-bottom:1px solid var(--line);padding-bottom:8px;margin-top:36px}
 .card{background:var(--panel);border:1px solid var(--line);padding:22px;margin:20px 0}
 label{display:block;font-size:14px;margin:14px 0 6px}
-input{width:100%;background:#0a0709;border:1px solid var(--line);color:var(--bone);padding:12px;font-family:inherit;font-size:16px}
+input,textarea{width:100%;background:#0a0709;border:1px solid var(--line);color:var(--bone);padding:12px;font-family:inherit;font-size:16px}
+textarea{min-height:70px;resize:vertical;line-height:1.7}
+.replybox{border-left:3px solid var(--blood);background:rgba(138,15,29,.12);padding:9px 12px;margin-top:9px}
+.replybox .b{white-space:pre-wrap;line-height:1.8;margin-top:3px;word-break:break-word}
 button{background:linear-gradient(180deg,#a51222,#630813);color:#f6efe0;border:1px solid #d33;padding:11px 18px;font-family:inherit;letter-spacing:.15em;cursor:pointer;margin-top:14px}
 button.sub{background:#241a1e;border-color:var(--line);color:var(--bone);padding:7px 12px;font-size:13px;margin:0}
 .item{border:1px solid var(--line);padding:14px 16px;margin:12px 0;background:#0c080a}
@@ -72,7 +75,8 @@ a{color:#b98a92}
   var cfg=window.MAGAGOTO_CONFIG||{};
   var hasSb=!!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && window.supabase);
   var sb=hasSb?window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY):null;
-  var LS_MSG='magagoto_messages', LS_CMT='magagoto_comments';
+  var LS_MSG='magagoto_messages', LS_CMT='magagoto_comments', LS_RPL='magagoto_replies';
+  window.__items={};
   function load(k){try{return JSON.parse(localStorage.getItem(k)||'[]');}catch(e){return[];}}
   function save(k,v){localStorage.setItem(k,JSON.stringify(v));}
   function esc(s){var d=document.createElement('div');d.textContent=s||'';return d.innerHTML;}
@@ -94,6 +98,23 @@ a{color:#b98a92}
 
   async function getMessages(){ if(hasSb){var r=await sb.from('messages').select('*').order('created_at',{ascending:false}).limit(200); if(r.error)throw r.error; return r.data||[];} return load(LS_MSG); }
   async function getComments(){ if(hasSb){var r=await sb.from('comments').select('*').order('created_at',{ascending:false}).limit(200); if(r.error)throw r.error; return r.data||[];} return load(LS_CMT); }
+  async function getReplies(){ if(hasSb){var r=await sb.from('replies').select('*').order('created_at',{ascending:false}).limit(300); if(r.error)throw r.error; return r.data||[];} return load(LS_RPL); }
+  window.__reply=async function(kind,id){
+    var ta=document.getElementById('reply-'+kind+'-'+id); var body=(ta.value||'').trim(); if(!body){alert('返答をお書きください。');return;}
+    var item=window.__items[id]||{}; var name=item.name||'匿名';
+    if(hasSb){ var r=await sb.from('replies').insert({source:kind, source_id:(String(id).match(/^\d+$/) ? null : id), display_name:name, body:body}); if(r.error){alert('返答を送れませんでした。');return;} }
+    else{ var a=load(LS_RPL); a.unshift({id:Date.now(), source:kind, source_id:id, display_name:name, body:body, created_at:new Date().toISOString()}); save(LS_RPL,a); }
+    renderAll();
+  };
+  window.__delReply=async function(id){ if(!confirm('この返答を削除しますか？'))return;
+    if(hasSb){await sb.from('replies').delete().eq('id',id);}else{save(LS_RPL,load(LS_RPL).filter(function(x){return String(x.id)!==String(id);}));} renderAll(); };
+  function repliesFor(replies,kind,id){ return replies.filter(function(r){return r.source===kind && String(r.source_id)===String(id);}); }
+  function replyBlock(replies,kind,id){
+    var mine=repliesFor(replies,kind,id);
+    var html=mine.map(function(r){ return '<div class="replybox"><div class="meta"><span>返答 ― '+fmt(r.created_at)+'</span></div><div class="b">'+esc(r.body)+'</div><div class="row"><button class="sub" onclick="__delReply(\''+r.id+'\')">返答を削除</button></div></div>'; }).join('');
+    html+='<div style="margin-top:12px"><textarea id="reply-'+kind+'-'+id+'" placeholder="返答を書く……"></textarea><div class="row"><button class="sub" onclick="__reply(\''+kind+'\',\''+id+'\')">返答する</button></div></div>';
+    return html;
+  }
 
   window.__toggleRead=async function(id,now){
     if(hasSb){await sb.from('messages').update({is_read:!now}).eq('id',id);}else{var a=load(LS_MSG);a.forEach(function(m){if(String(m.id)===String(id))m.is_read=!now;});save(LS_MSG,a);}
@@ -108,19 +129,23 @@ a{color:#b98a92}
 
   async function renderAll(){
     try{
+      var replies=[]; try{ replies=await getReplies(); }catch(e){ replies=[]; }
+      window.__items={};
       var msgs=await getMessages();
+      msgs.forEach(function(m){ window.__items[m.id]={name:m.name||'匿名'}; });
       var unread=msgs.filter(function(m){return !m.is_read;}).length;
       document.getElementById('unreadBadge').innerHTML=unread?' <span class="badge">未読 '+unread+'</span>':'';
       document.getElementById('msgList').innerHTML=msgs.length?msgs.map(function(m){
-        return '<article class="item'+(m.is_read?'':' unread')+'"><div class="meta"><span>'+esc(m.name||'匿名')+'</span><span>'+fmt(m.created_at)+'</span><span>'+(m.is_read?'既読':'未読')+'</span></div><div class="body">'+esc(m.message)+'</div><div class="row"><button class="sub" onclick="__toggleRead(\''+m.id+'\','+m.is_read+')">'+(m.is_read?'未読に戻す':'既読にする')+'</button><button class="sub" onclick="__delMsg(\''+m.id+'\')">削除</button></div></article>';
+        return '<article class="item'+(m.is_read?'':' unread')+'"><div class="meta"><span>'+esc(m.name||'匿名')+'</span><span>'+fmt(m.created_at)+'</span><span>'+(m.is_read?'既読':'未読')+'</span></div><div class="body">'+esc(m.message)+'</div><div class="row"><button class="sub" onclick="__toggleRead(\''+m.id+'\','+m.is_read+')">'+(m.is_read?'未読に戻す':'既読にする')+'</button><button class="sub" onclick="__delMsg(\''+m.id+'\')">削除</button></div>'+replyBlock(replies,'message',m.id)+'</article>';
       }).join(''):'<p class="note">まだ禍言は届いていません。</p>';
       var cmts=await getComments();
+      cmts.forEach(function(c){ window.__items[c.id]={name:c.name||'名無しの参拝者'}; });
       var pend=cmts.filter(function(c){return !c.is_approved;}), appr=cmts.filter(function(c){return c.is_approved;});
       document.getElementById('pendingList').innerHTML=pend.length?pend.map(function(c){
-        return '<article class="item"><div class="meta"><span>'+esc(c.name||'名無しの参拝者')+'</span><span>'+fmt(c.created_at)+'</span></div><div class="body">'+esc(c.comment)+'</div><div class="row"><button class="sub" onclick="__approve(\''+c.id+'\')">承認して公開</button><button class="sub" onclick="__delCmt(\''+c.id+'\')">削除</button></div></article>';
+        return '<article class="item"><div class="meta"><span>'+esc(c.name||'名無しの参拝者')+'</span><span>'+fmt(c.created_at)+'</span></div><div class="body">'+esc(c.comment)+'</div><div class="row"><button class="sub" onclick="__approve(\''+c.id+'\')">承認して公開</button><button class="sub" onclick="__delCmt(\''+c.id+'\')">削除</button></div>'+replyBlock(replies,'comment',c.id)+'</article>';
       }).join(''):'<p class="note">承認待ちはありません。</p>';
       document.getElementById('approvedList').innerHTML=appr.length?appr.map(function(c){
-        return '<article class="item"><div class="meta"><span>'+esc(c.name||'名無しの参拝者')+'</span><span>'+fmt(c.created_at)+'</span></div><div class="body">'+esc(c.comment)+'</div><div class="row"><button class="sub" onclick="__delCmt(\''+c.id+'\')">削除</button></div></article>';
+        return '<article class="item"><div class="meta"><span>'+esc(c.name||'名無しの参拝者')+'</span><span>'+fmt(c.created_at)+'</span></div><div class="body">'+esc(c.comment)+'</div><div class="row"><button class="sub" onclick="__delCmt(\''+c.id+'\')">削除</button></div>'+replyBlock(replies,'comment',c.id)+'</article>';
       }).join(''):'<p class="note">公開中の残響はありません。</p>';
     }catch(e){ document.getElementById('msgList').innerHTML='<p class="err">読み込めませんでした。管理者用の読み取り許可（SQL）が未設定の可能性があります。READMEの手順をご確認ください。</p>'; }
   }

@@ -41,7 +41,9 @@ input:focus,textarea:focus{outline:1px solid var(--blood);border-color:var(--blo
 .count{text-align:right;color:var(--dim);font-size:12px;margin-top:4px}
 button.submit{width:100%;margin-top:18px;background:linear-gradient(180deg,#a51222,#630813);color:#f6efe0;border:1px solid #d33;letter-spacing:.35em;text-indent:.35em;padding:15px;font-family:inherit;font-size:17px;font-weight:800;cursor:pointer}
 button.submit:disabled{opacity:.5;cursor:wait}
-.warn{border:1px solid #57451d;background:#171208;color:#cbbd93;padding:14px 16px;font-size:13px;line-height:1.9}
+.reply{border-left:3px solid var(--blood);background:rgba(138,15,29,.12);padding:10px 14px;margin-top:10px}
+.reply .rmeta{color:#c98a92;font-size:12px;letter-spacing:.1em}
+.reply .rbody{white-space:pre-wrap;line-height:1.9;margin-top:4px;word-break:break-word}
 .mode{font-size:12px;color:var(--dim);text-align:center;margin-top:10px;line-height:1.8}
 .comment{border-top:1px solid var(--line);padding:14px 2px}
 .comment .meta{color:var(--dim);font-size:12px;display:flex;gap:12px;flex-wrap:wrap}
@@ -71,10 +73,6 @@ footer a{color:#b98a92}
 
   <div class="ofuda"><span>封</span><span>怨</span><span>禍</span><span>言</span></div>
 
-  <div class="warn">
-    此処は、創作と感情の吐露のための場所です。実在の個人への危害の予告、個人情報（住所・電話番号・本名など）、脅迫にあたる内容は書き込まないでください。該当する投稿は受理されません。
-  </div>
-
   <section class="card" aria-label="禍言投函箱">
     <h2>禍言投函箱</h2>
     <p class="note">此処に捧げられた言葉は、管理者のみが閲覧します。公開されることはありません。訪問者はログイン不要です。</p>
@@ -89,6 +87,12 @@ footer a{color:#b98a92}
       <div class="err" id="msgErr"></div>
       <div class="mode" id="msgMode"></div>
     </form>
+  </section>
+
+  <section class="card" aria-label="受付所からの返答">
+    <h2>受付所からの返答</h2>
+    <p class="note">捧げられた禍言への返答は、此処に掲示されます。禍言そのものは公開されません。お名前と日付で、貴方への返答をお探しください。</p>
+    <div id="replyList"><p class="empty">……読み込んでいます……</p></div>
   </section>
 
   <section class="card" aria-label="参拝者の残響">
@@ -119,7 +123,7 @@ footer a{color:#b98a92}
   var cfg = window.MAGAGOTO_CONFIG || {};
   var hasSb = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && window.supabase);
   var sb = hasSb ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY) : null;
-  var LS_MSG='magagoto_messages', LS_CMT='magagoto_comments';
+  var LS_MSG='magagoto_messages', LS_CMT='magagoto_comments', LS_RPL='magagoto_replies';
   function load(k){ try{ return JSON.parse(localStorage.getItem(k)||'[]'); }catch(e){ return []; } }
   function save(k,v){ localStorage.setItem(k, JSON.stringify(v)); }
   function esc(s){ var d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
@@ -151,18 +155,43 @@ footer a{color:#b98a92}
     btn.disabled=false; btn.textContent='禍言を捧げる';
   });
 
+  async function getReplies(){
+    if(hasSb){
+      var r=await sb.from('replies').select('*').order('created_at',{ascending:false}).limit(200);
+      if(r.error) throw r.error; return r.data||[];
+    }
+    return load(LS_RPL);
+  }
+  function replyHtml(rp){
+    return '<div class="reply"><div class="rmeta">受付所より ― '+fmt(rp.created_at)+'</div><div class="rbody">'+esc(rp.body)+'</div></div>';
+  }
+  async function renderMsgReplies(){
+    var box=document.getElementById('replyList');
+    try{
+      var all=await getReplies();
+      var rows=all.filter(function(r){return r.source==='message';});
+      if(!rows.length){ box.innerHTML='<p class="empty">まだ、返答はありません。</p>'; return; }
+      box.innerHTML=rows.map(function(r){
+        return '<article class="comment"><div class="meta"><span class="name">'+esc(r.display_name||'匿名')+' 様へ</span><span>'+fmt(r.created_at)+'</span></div>'+replyHtml(r)+'</article>';
+      }).join('');
+    }catch(ex){ box.innerHTML='<p class="empty">返答を読み込めませんでした。</p>'; }
+  }
+  renderMsgReplies();
+
   async function renderComments(){
     var box=document.getElementById('commentList');
-    var rows=[];
+    var rows=[], replies=[];
     try{
       if(hasSb){
         var r=await sb.from('comments').select('*').eq('is_approved',true).order('created_at',{ascending:false}).limit(100);
         if(r.error) throw r.error; rows=r.data||[];
       }else{ rows=load(LS_CMT).filter(function(c){return c.is_approved;}); }
+      try{ replies=await getReplies(); }catch(e){ replies=[]; }
     }catch(ex){ box.innerHTML='<p class="empty">残響を読み込めませんでした。</p>'; return; }
     if(!rows.length){ box.innerHTML='<p class="empty">まだ、誰の声も残っていません。<br>最初の残響をお待ちしています。</p>'; return; }
     box.innerHTML=rows.map(function(c){
-      return '<article class="comment"><div class="meta"><span class="name">'+esc(c.name||'名無しの参拝者')+'</span><span>'+fmt(c.created_at)+'</span></div><div class="body">'+esc(c.comment)+'</div></article>';
+      var mine=replies.filter(function(r){return r.source==='comment' && String(r.source_id)===String(c.id);});
+      return '<article class="comment"><div class="meta"><span class="name">'+esc(c.name||'名無しの参拝者')+'</span><span>'+fmt(c.created_at)+'</span></div><div class="body">'+esc(c.comment)+'</div>'+mine.map(replyHtml).join('')+'</article>';
     }).join('');
   }
   renderComments();

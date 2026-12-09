@@ -60,3 +60,28 @@ create policy "Admins can update comments"
   on public.comments for update to authenticated using (true) with check (true);
 create policy "Admins can delete comments"
   on public.comments for delete to authenticated using (true);
+
+-- 返答（2026-12-09追加）：管理者が禍言・残響へ返答する。返答は公開される（元の禍言は公開されない）
+create table if not exists public.replies (
+  id uuid primary key default gen_random_uuid(),
+  source text not null check (source in ('message','comment')),
+  source_id uuid,
+  display_name text check (char_length(display_name) <= 50),
+  body text not null check (char_length(body) >= 1 and char_length(body) <= 2000),
+  created_at timestamptz not null default now()
+);
+alter table public.replies enable row level security;
+grant select on public.replies to anon, authenticated;
+grant insert, update, delete on public.replies to authenticated;
+drop policy if exists "Anyone can read replies" on public.replies;
+drop policy if exists "Admins can insert replies" on public.replies;
+drop policy if exists "Admins can update replies" on public.replies;
+drop policy if exists "Admins can delete replies" on public.replies;
+create policy "Anyone can read replies"
+  on public.replies for select to anon, authenticated using (true);
+create policy "Admins can insert replies"
+  on public.replies for insert to authenticated with check (true);
+create policy "Admins can update replies"
+  on public.replies for update to authenticated using (true) with check (true);
+create policy "Admins can delete replies"
+  on public.replies for delete to authenticated using (true);
